@@ -1,7 +1,8 @@
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-from lab import vina_worker
+from lab import structure_picker, vina_worker
+from hashlib import sha256
 
 
 def render(results, names, genes):
@@ -11,37 +12,15 @@ def render(results, names, genes):
         return
     job = results.get("vina_task")
     busy = job is not None and not job["future"].done()
-    with st.form("vina_submit"):
-        left, right = st.columns(2)
-        cid = left.selectbox("配体标识", list(names), format_func=lambda c: f"{c} · {names[c]}")
-        gene = right.selectbox("人类受体", genes)
-        receptor = st.file_uploader("受体结构 · PDBQT 或单模型 PDB", type=["pdbqt", "pdb"])
-        ligand = st.file_uploader("配体结构 · PDBQT 或单分子 3D SDF", type=["pdbqt", "sdf"])
-        origin = st.text_input("结构出处（受体条目和链、配体标识、口袋依据）")
-        chain = st.text_input("PDB 输入选取的链（空链可留空）", "A", max_chars=1)
-        st.caption("PDB 转换只保留指定链的 ATOM 记录，忽略水、金属和辅因子。需要这些组分时请上传已准备的 PDBQT。SDF 转换使用 pH 7.4。")
-        cols = st.columns(3)
-        center = [c.number_input(f"中心 {a}（Å）", value=0., format="%.3f") for c, a in zip(cols, "xyz")]
-        size = [c.number_input(f"盒长 {a}（Å）", 1., 40., 20.) for c, a in zip(cols, "xyz")]
-        seed = st.number_input("随机种子", 1, 2147483647, 2026)
-        confirmed = st.checkbox("我已核对结构身份、配体立体化学及结合口袋坐标。")
-        submit = st.form_submit_button("提交后台对接", disabled=busy)
-    if submit:
-        if not (confirmed and origin.strip() and ligand and receptor):
-            st.error("请提供两份结构、记录出处并确认口袋。")
-        elif max(ligand.size, receptor.size) > vina_worker.MAX_BYTES:
-            st.error("每份结构最多 8 MiB。")
-        else:
-            settings = {"cid": cid, "compound": names[cid], "gene": gene, "chain": chain, "source": origin,
-                        "center": center, "size": size, "seed": seed}
-            try:
-                future = vina_worker.submit(receptor.getvalue(), ligand.getvalue(),
-                                            receptor.name.rsplit(".", 1)[1].lower(),
-                                            ligand.name.rsplit(".", 1)[1].lower(), settings)
-                results["vina_task"] = {"future": future, "cid": cid, "gene": gene, "reported": False}
-                st.rerun()
-            except ValueError as exc:
-                st.error(str(exc))
+    left, right = st.columns(2)
+    cid = left.selectbox("配体标识", list(names), format_func=lambda c: f"{c} · {names[c]}")
+    gene = right.selectbox("人类受体", genes)
+    online = st.radio("结构来源", ["在线获取", "上传文件"], horizontal=True) == "在线获取"
+    chosen = structure_picker.choose(results, gene, cid, names[cid]) if online else None
+    if not online or chosen:
+        docking_form(results, names, cid, gene, chosen, busy)
+    else:
+        st.button("提交后台对接", disabled=True)
     if job:
         @st.fragment(run_every=2 if not job["reported"] else None)
         def status():
@@ -76,3 +55,49 @@ def render(results, names, genes):
                 st.code(outcome["log"], language=None)
             st.download_button("下载结构、全部构象、日志与参数", outcome["archive"], "vina-result.zip")
         status()
+
+def docking_form(results, names, cid, gene, chosen, busy):
+    origin_default = chosen["source"] if chosen else ""
+    identity = (gene, cid, origin_default, chosen["provider"]["ligand"]["sha256"] if chosen else None,
+                chosen["provider"]["receptor"]["sha256"] if chosen else None)
+    form_key = sha256(repr(identity).encode()).hexdigest()[:16]
+    with st.form("vina_submit_" + form_key):
+        if chosen:
+            chain = chosen["chain"]
+        else:
+            receptor = st.file_uploader("受体结构 · PDBQT 或单模型 PDB", type=["pdbqt", "pdb"])
+            ligand = st.file_uploader("配体结构 · PDBQT 或单分子 3D SDF", type=["pdbqt", "sdf"])
+            chain = st.text_input("PDB 输入选取的链（空链可留空）", "A", max_chars=1)
+        origin = st.text_input("结构出处及口袋依据", origin_default)
+        st.caption("PDB 转换仅保留指定链的 ATOM 记录，忽略水、金属与辅因子；若需保留这些组分，请使用已准备的 PDBQT。")
+        default_center = chosen["center"] if chosen else [0.,0.,0.]
+        cols = st.columns(3)
+        center = [c.number_input(f"中心 {axis}（Å）", value=float(v), format="%.3f")
+                  for c, axis, v in zip(cols, "xyz", default_center)]
+        size = [c.number_input(f"盒长 {axis}（Å）", 1., 40., 20.) for c, axis in zip(cols, "xyz")]
+        seed = st.number_input("随机种子", 1, 2147483647, 2026)
+        confirmed = st.checkbox("我已核对结构身份、配体立体化学及结合口袋坐标。")
+        submit = st.form_submit_button("提交后台对接", disabled=busy)
+    if not submit:
+        return
+    if not confirmed or not origin.strip():
+        st.error("请记录出处并确认配体、受体与口袋。")
+        return
+    settings = {"cid":cid, "compound":names[cid], "gene":gene, "chain":chain, "source":origin,
+                "center":center, "size":size, "seed":seed}
+    if chosen:
+        raw = chosen["receptor"], chosen["ligand"]
+        formats = chosen["receptor_format"], chosen["ligand_format"]
+        settings["structure_sources"] = chosen["provider"]
+    else:
+        if not (receptor and ligand) or max(receptor.size, ligand.size) > vina_worker.MAX_BYTES:
+            st.error("请提供两份结构，且每份最多 8 MiB。")
+            return
+        raw = receptor.getvalue(), ligand.getvalue()
+        formats = receptor.name.rsplit(".", 1)[1].lower(), ligand.name.rsplit(".", 1)[1].lower()
+    try:
+        future = vina_worker.submit(*raw, *formats, settings)
+        results["vina_task"] = {"future":future, "cid":cid, "gene":gene, "reported":False}
+        st.rerun()
+    except ValueError as exc:
+        st.error(str(exc))

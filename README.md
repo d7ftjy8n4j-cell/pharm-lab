@@ -34,7 +34,13 @@ Open Targets 接受疾病页中的本体 ID。直接查询使用 enableIndirect=
 
 Streamlit Community Cloud 使用根目录的 `packages.txt` 安装系统程序。本地需将 `vina` 和 `obabel` 加入 PATH。Debian/Ubuntu 可使用 `sudo apt install autodock-vina openbabel`。教学模式仍可离线生成输入模板。
 
-在科研模式第九步选择成分和人类受体，上传结构，记录标识、链及口袋依据，确认同一坐标系下的中心和盒长（Å）。可以直接使用已准备的 PDBQT，或上传单模型 PDB、带 3D 标记的单分子 SDF，由服务器调用 Open Babel 转换。内置转换简化了受体与配体准备：仅保留指定链的 ATOM 记录，采用 pH 7.4；涉及金属、辅因子或特殊质子化状态的体系可直接使用经审核的 PDBQT。
+在科研模式第九步选择成分和人类受体。默认「在线获取」依据本项目的人类 UniProt 登录号检索 RCSB 实验结构，按成分名称检索 PubChem。可指定四位 PDB ID 或数字 CID 缩小范围，显式 CID 需核对化合物身份。选择实体、链和配体后点击「载入选定结构」，服务器直接读取单模型 PDB 和 PubChem 三维 SDF。也可切换「上传文件」。
+
+口袋可手动输入，或选择下载结构中的参考分子，用其重原子几何中心预填坐标。参考分子距指定链至少一个原子在 5 Å 内、至少含 6 个重原子；识别使用空白或 A 替代构象，候选物可能含添加剂。确认结构身份、口袋及盒长后才会启动后台任务。对接 ZIP 包含实际下载的字节，run.json 记录来源 URL、抓取时间、SHA-256、PDB 实体、链、UniProt、PubChem CID、InChIKey 以及参考口袋和实际运行参数。仅提供 mmCIF 的条目、多模型结构或缺少 PubChem 三维构象时可改选条目或使用上传入口。
+
+例如，项目中已有 DAPK1 和槲皮素时，可指定 5AUW、CID 5280343，选择链 A 和 QUE A 400。当前条目的参考中心为 (−22.774, 3.647, −9.287) Å。[RCSB 5AUW](https://www.rcsb.org/structure/5AUW) · [PubChem 槲皮素](https://pubchem.ncbi.nlm.nih.gov/compound/5280343)
+
+可以直接使用已准备的 PDBQT，或上传单模型 PDB、带 3D 标记的单分子 SDF，由服务器调用 Open Babel 转换。内置转换简化了受体与配体准备：仅保留指定链的 ATOM 记录，采用 pH 7.4；涉及金属、辅因子或特殊质子化状态的体系可直接使用经审核的 PDBQT。
 
 每个 Streamlit 进程最多同时运行两项任务；每项占一个 CPU，Vina 搜索限时 10 分钟。临时目录在任务结束时清理。任务及下载结果属于当前会话，服务重启或会话丢失时需重新提交。计算结束后可在三维图中逐一选择姿势，并下载原始结构、准备后的结构、姿势、参数、版本与日志。预测分数用于提出结合假设；实验亲和力需另行测定。[Vina 文档](https://autodock-vina.readthedocs.io/en/stable/)
 
