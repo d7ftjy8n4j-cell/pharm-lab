@@ -14,9 +14,11 @@ def batch_jobs(compound_ids, genes):
     return pd.DataFrame(rows, columns=["job_id", "cid", "gene", "ligand", "receptor", "pose", "status"])
 
 
-def bundle(jobs, context, tables):
+def bundle(jobs, context, tables, sources=None):
     buffer = BytesIO()
     with ZipFile(buffer, "w", ZIP_DEFLATED) as archive:
+        for name, (raw, _) in (sources or {}).items():
+            archive.writestr("sources/" + name, raw)
         archive.writestr("experiment.json", json.dumps(context, ensure_ascii=False, indent=2))
         archive.writestr("jobs.csv", jobs.to_csv(index=False).encode("utf-8-sig"))
         grids = pd.DataFrame({"gene": sorted(set(jobs.gene))})
@@ -25,7 +27,7 @@ def bundle(jobs, context, tables):
         archive.writestr("grids_angstrom.csv", grids.to_csv(index=False))
         for name, table in tables.items():
             archive.writestr(f"tables/{name}.csv", table.to_csv(index=False).encode("utf-8-sig"))
-        archive.writestr("README.txt", "课堂对接输入模板 · 尚未执行任何对接。\n"
+        archive.writestr("README.txt", "对接输入模板 · 尚未执行任何对接。\n"
                          "jobs.csv 每行是一对配体和受体。以 gene 连接 grids_angstrom.csv。\n"
                          "结构文件和结合位点坐标须另行准备；表中路径为相对路径，盒中心与尺寸单位为 Å。\n"
                          "结构、盒参数及其来源核对后，可把清单交给独立 worker。\n"
