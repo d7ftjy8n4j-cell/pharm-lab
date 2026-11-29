@@ -25,7 +25,7 @@ if mode.startswith("科研"):
             doid = st.selectbox("疾病（可输入英文名检索）", ids, index=ids.index(default) if default in ids else 0,
                                 format_func=lambda x: f"{catalogue[x]} · {x}")
         else:
-            ot_id = st.text_input("Open Targets 疾病 ID（从疾病页面复制）", value=case.get("ot_id", "EFO_0001360")).strip()
+            ot_id = st.text_input("Open Targets 疾病 ID（从疾病页面复制）", value=case.get("ot_id", "MONDO_0005148")).strip()
             descendants = st.checkbox("同时查询疾病本体后代并与直接证据并列显示", value=case.get("ot_descendants", True))
             cutoff = st.number_input("最低 Open Targets 综合分", 0.0, 1.0, float(case.get("ot_min_score", .30)), step=.05)
         cross = st.checkbox("按同一 MOL_ID 补充其他 TCMSP 导出中的化合物靶点", value=case.get("cross_herb", False))
@@ -42,7 +42,7 @@ if mode.startswith("科研"):
     else:
         candidate.update(disease=ot_id, ot_id=ot_id, ot_min_score=cutoff, ot_descendants=descendants)
         if submitted and not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9]+", ot_id):
-            st.error("请输入疾病本体 ID，例如 EFO_0001360。")
+            st.error("请输入疾病本体 ID，例如 MONDO_0005148。")
             submitted = False
     st.caption("网络步骤向 STRING 查询交集基因。下载包会保存实际来源的原始记录、查询参数和摘要。")
 else:

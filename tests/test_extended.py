@@ -64,3 +64,20 @@ class WorkerTests(TestCase):
             self.assertEqual(info["sha256"]["input_ligand.pdbqt"], sha256(ligand).hexdigest())
             self.assertIn(b"VINA RESULT", z.read("poses.pdbqt"))
             self.assertIn(b"--seed 42", z.read("run.log"))
+
+
+class PageTests(TestCase):
+    def test_new_project_controls_and_docking_form(self):
+        from streamlit.testing.v1 import AppTest
+        app = AppTest.from_file("app.py").run()
+        app.radio[1].set_value("Open Targets").run()
+        app.selectbox[0].select("黄芪").run()
+        app.button[0].click().run()
+        self.assertFalse(app.exception)
+        case = app.session_state["results"]["case"]
+        self.assertEqual(case["ot_id"], "MONDO_0005148")
+        self.assertTrue(case["cross_herb"])
+        self.assertEqual(case["disease_provider"], "Open Targets")
+        form = AppTest.from_string("from lab.vina_view import render\nrender({}, {'M1':'sample'}, ['GENE'])").run()
+        self.assertFalse(form.exception)
+        self.assertTrue(any(b.label == "提交后台对接" for b in form.button))
