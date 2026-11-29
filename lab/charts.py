@@ -31,7 +31,7 @@ def network_html(graph):
     for source, target, attrs in graph.edges(data=True):
         score = attrs["score"]
         net.add_edge(source, target, width=1 + 4*score/1000,
-                     color="#86A49F", title=f"模拟置信分 {score}/1000")
+                     color="#86A49F", title=f"关联置信分 {score}/1000")
     net.set_options('{"layout":{"randomSeed":17},"interaction":{"hover":true},"nodes":{"font":{"size":16}}}')
     net.templateEnv.loader = ChoiceLoader([
         FileSystemLoader(str(Path(__file__).parent)), net.templateEnv.loader

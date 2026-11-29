@@ -32,8 +32,9 @@ def compound_network(herb, compounds, predictions):
         edges.append((f"herb:{herb}", row.cid, "contains"))
     for gene in sorted(set(predictions.gene)):
         nodes.append((f"gene:{gene}", gene, "gene"))
-    edges.extend((row.cid, f"gene:{row.gene}", "predicted_target")
+    edges.extend((row.cid, f"gene:{row.gene}", getattr(row, "evidence_type", "predicted_target"))
                  for row in predictions.itertuples())
+    edges = list(dict.fromkeys(edges))
     return (pd.DataFrame(nodes, columns=["id", "label", "type"]),
             pd.DataFrame(edges, columns=["source", "target", "interaction"]))
 
@@ -57,9 +58,11 @@ def rank_nodes(graph):
     return result.reset_index().sort_values(["mean_rank", "gene"]).reset_index(drop=True)
 
 
-def enrichment(genes, annotations):
+def enrichment(genes, annotations, background=None):
     columns = ["collection", "term_id", "label", "N", "n", "K", "k", "gene_ratio",
                "p_value", "q_value", "hit_genes"]
+    if background is not None:
+        annotations = annotations[annotations.gene.isin(background)]
     rows = []
     for collection, terms in annotations.groupby("collection"):
         universe = set(terms.gene)

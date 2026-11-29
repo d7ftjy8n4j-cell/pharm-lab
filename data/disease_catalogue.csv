@@ -1,0 +1,135 @@
+doid_id,doid_name
+DOID:3953,Adrenal gland cancer
+DOID:10652,Alzheimer's disease
+DOID:11239,Appendix cancer
+DOID:9206,Barrett's esophagus
+DOID:13241,Behcet's disease
+DOID:4606,Bile duct cancer
+DOID:184,Bone cancer
+DOID:1319,Brain cancer
+DOID:1612,Breast cancer
+DOID:4362,Cervical cancer
+DOID:219,Colon cancer
+DOID:11949,Creutzfeldt-Jakob syndrome
+DOID:8778,Crohn's disease
+DOID:10021,Duodenum cancer
+DOID:5041,Esophageal cancer
+DOID:1964,Fallopian tube cancer
+DOID:11555,Fuchs' endothelial dystrophy
+DOID:3121,Gallbladder cancer
+DOID:2994,Germ cell cancer
+DOID:11119,Gilles de la Tourette syndrome
+DOID:12361,Graves' disease
+DOID:11934,Head and neck cancer
+DOID:2531,Hematologic cancer
+DOID:2986,IgA glomerulonephritis
+DOID:13378,Kawasaki disease
+DOID:263,Kidney cancer
+DOID:2596,Larynx cancer
+DOID:3571,Liver cancer
+DOID:1324,Lung cancer
+DOID:0060073,Lymphatic system cancer
+DOID:3070,Malignant glioma
+DOID:1790,Malignant mesothelioma
+DOID:5559,Mediastinal cancer
+DOID:1909,Melanoma
+DOID:3565,Meningioma
+DOID:5099,Middle ear cancer
+DOID:4045,Muscle cancer
+DOID:10811,Nasal cavity cancer
+DOID:2174,Ocular cancer
+DOID:2394,Ovarian cancer
+DOID:5408,Paget's disease of bone
+DOID:1793,Pancreatic cancer
+DOID:14330,Parkinson's disease
+DOID:11615,Penile cancer
+DOID:1192,Peripheral nervous system neoplasm
+DOID:1725,Peritoneum cancer
+DOID:0060119,Pharynx cancer
+DOID:10283,Prostate cancer
+DOID:1993,Rectum cancer
+DOID:5875,Retroperitoneal cancer
+DOID:8850,Salivary gland cancer
+DOID:1115,Sarcoma
+DOID:4159,Skin cancer
+DOID:5612,Spinal cancer
+DOID:10534,Stomach cancer
+DOID:2998,Testicular cancer
+DOID:3277,Thymus cancer
+DOID:1781,Thyroid cancer
+DOID:11920,Tracheal cancer
+DOID:11819,Ureter cancer
+DOID:11054,Urinary bladder cancer
+DOID:363,Uterine cancer
+DOID:119,Vaginal cancer
+DOID:175,Vascular cancer
+DOID:1245,Vulva cancer
+DOID:7693,abdominal aortic aneurysm
+DOID:635,acquired immunodeficiency syndrome
+DOID:10871,age related macular degeneration
+DOID:0050741,alcohol dependence
+DOID:4481,allergic rhinitis
+DOID:986,alopecia areata
+DOID:332,amyotrophic lateral sclerosis
+DOID:2355,anemia
+DOID:7147,ankylosing spondylitis
+DOID:2841,asthma
+DOID:1936,atherosclerosis
+DOID:3310,atopic dermatitis
+DOID:1094,attention deficit hyperactivity disorder
+DOID:12849,autistic disorder
+DOID:14227,azoospermia
+DOID:3312,bipolar disorder
+DOID:10608,celiac disease
+DOID:784,chronic kidney failure
+DOID:3083,chronic obstructive pulmonary disease
+DOID:9296,cleft lip
+DOID:12995,conduct disorder
+DOID:3393,coronary artery disease
+DOID:90,degenerative disc disease
+DOID:216,dental caries
+DOID:12930,dilated cardiomyopathy
+DOID:1595,endogenous depression
+DOID:1826,epilepsy syndrome
+DOID:1312,focal segmental glomerulosclerosis
+DOID:11714,gestational diabetes
+DOID:1686,glaucoma
+DOID:13189,gout
+DOID:2043,hepatitis B
+DOID:10763,hypertension
+DOID:1459,hypothyroidism
+DOID:0050156,idiopathic pulmonary fibrosis
+DOID:10941,intracranial aneurysm
+DOID:1024,leprosy
+DOID:12365,malaria
+DOID:10976,membranous glomerulonephritis
+DOID:14221,metabolic syndrome X
+DOID:6364,migraine
+DOID:2377,multiple sclerosis
+DOID:8986,narcolepsy
+DOID:585,nephrolithiasis
+DOID:0050742,nicotine dependence
+DOID:9970,obesity
+DOID:8398,osteoarthritis
+DOID:11476,osteoporosis
+DOID:12185,otosclerosis
+DOID:4989,pancreatitis
+DOID:594,panic disorder
+DOID:824,periodontitis
+DOID:11612,polycystic ovary syndrome
+DOID:12236,primary biliary cirrhosis
+DOID:8893,psoriasis
+DOID:9008,psoriatic arthritis
+DOID:9835,refractive error
+DOID:0050425,restless legs syndrome
+DOID:7148,rheumatoid arthritis
+DOID:5419,schizophrenia
+DOID:14268,sclerosing cholangitis
+DOID:9074,systemic lupus erythematosus
+DOID:418,systemic scleroderma
+DOID:14004,thoracic aortic aneurysm
+DOID:9744,type 1 diabetes mellitus
+DOID:9352,type 2 diabetes mellitus
+DOID:8577,ulcerative colitis
+DOID:13223,uterine fibroid
+DOID:12306,vitiligo

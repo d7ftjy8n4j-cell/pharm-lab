@@ -2,7 +2,8 @@ import pandas as pd
 import streamlit as st
 from lab.analysis import compound_network
 from lab.docking import batch_jobs, bundle
-from lab.workflow import begin, table
+from lab.workflow import begin, table, is_research
+from importlib.metadata import version
 
 r = begin(9, "将所选成分与候选受体两两配对，生成供独立对接程序读取的输入清单。")
 names = dict(zip(r["compounds"].cid, r["compounds"].name))
@@ -29,5 +30,15 @@ exports["intersection"] = pd.DataFrame({"gene": r["overlap"]["shared"]})
 exports["network_nodes"], exports["network_edges"] = compound_network(
     r["case"]["herb"], r["compounds"], r["drug"]
 )
-st.download_button("下载本次实验 ZIP", bundle(jobs, context, exports),
-                   "teaching-experiment.zip", "application/zip", type="primary")
+filename = "teaching-experiment.zip"
+if is_research(r):
+    context = {**r["case"], "dataset": "public-human-v1", "pipeline_version": 1, "taxon": 9606,
+               "ppi_min_0_1000": r["ppi_min"], "string_network_type": "functional",
+               "background_mode": r["background_mode"], "correction": "BH within each library",
+               "docking_status": "input_template_only",
+               "packages": {p: version(p) for p in ("pandas", "numpy", "scipy", "networkx", "streamlit")},
+               "sources": {k: meta for k, (_, meta) in r["sources"].items()}}
+    exports.update({k: r[k] for k in ("drug_audit", "disease_audit", "string_mapping", "background_genes")})
+    filename = "research-experiment.zip"
+st.download_button("下载本次实验 ZIP", bundle(jobs, context, exports, r.get("sources")),
+                   filename, "application/zip", type="primary")
