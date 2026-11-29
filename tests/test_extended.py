@@ -66,6 +66,28 @@ class WorkerTests(TestCase):
             self.assertIn(b"--seed 42", z.read("run.log"))
 
 
+    @skipUnless(shutil.which("vina") and shutil.which("obabel"), "requires Vina and Open Babel")
+    def test_prepare_uploaded_pdb_and_sdf(self):
+        # Tiny structural inputs exercise both readers and both native programs.
+        receptor = (
+            "ATOM      1  N   ALA A   1      -1.400   0.000   0.000  1.00 10.00           N\n"
+            "ATOM      2  CA  ALA A   1       0.000   0.000   0.000  1.00 10.00           C\n"
+            "ATOM      3  C   ALA A   1       0.600   1.400   0.000  1.00 10.00           C\n"
+            "ATOM      4  O   ALA A   1       0.000   2.400   0.000  1.00 10.00           O\n"
+            "ATOM      5  CB  ALA A   1       0.500  -0.800   1.200  1.00 10.00           C\nEND\n"
+        ).encode()
+        ligand = ("methane\n  test            3D\n\n"
+                  "  1  0  0  0  0  0  0  0  0  0999 V2000\n"
+                  "    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+                  "M  END\n$$$$\n").encode()
+        result = vina_worker.run(receptor, ligand, "pdb", "sdf", {
+            "chain":"A", "center":[0.,0.,0.], "size":[12.,12.,12.], "seed":42})
+        self.assertTrue(result["info"]["openbabel_version"])
+        with ZipFile(BytesIO(result["archive"])) as z:
+            self.assertTrue(vina_worker.coordinates(z.read("receptor.pdbqt").decode()))
+            self.assertIn(b"ROOT", z.read("ligand.pdbqt"))
+
+
 class PageTests(TestCase):
     def test_new_project_controls_and_docking_form(self):
         from streamlit.testing.v1 import AppTest
