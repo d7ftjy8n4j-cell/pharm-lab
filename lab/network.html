@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>{% include 'lib/vis-9.1.2/vis-network.css' %}</style>
+<style>body{margin:0}#graph{height:380px;background:#f2f6f1;border-radius:12px}</style>
+<script>{% include 'lib/vis-9.1.2/vis-network.min.js' %}</script>
+</head><body><div id="graph" aria-label="可拖动的靶点关联网络"></div>
+<script>
+const network = new vis.Network(document.getElementById("graph"),
+  {nodes:new vis.DataSet({{ nodes|tojson }}),edges:new vis.DataSet({{ edges|tojson }})},
+  {{ options|safe }});
+</script></body></html>
