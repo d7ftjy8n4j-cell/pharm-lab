@@ -12,7 +12,7 @@ from lab import analysis, research
 def verify(path):
     with ZipFile(path) as archive:
         case = json.loads(archive.read("experiment.json"))
-        if case.get("dataset") != "public-human-v1" or case.get("pipeline_version") != 1:
+        if case.get("dataset") != "public-human-v1" or case.get("pipeline_version") not in (1, 2):
             raise ValueError("需要 public-human-v1 版本的科研结果包。")
         sources = {}
         for name, metadata in case["sources"].items():

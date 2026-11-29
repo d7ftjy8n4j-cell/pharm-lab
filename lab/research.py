@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from hashlib import sha256
 from io import BytesIO
 import re
+from lab import providers
 
 import pandas as pd
 import requests
@@ -24,7 +25,10 @@ def fetch(url, params=None):
     # STRING accepts GET and POST. Keep a large identifier set in one request to
     # preserve between-group edges without exceeding a typical GET URL length.
     post = len(requests.Request("GET", url, params=params).prepare().url) > 6500
-    if post:
+    if url == providers.OT:
+        import json
+        response = requests.post(url, json={"query": params["query"], "variables": json.loads(params["variables"])}, timeout=(6, 30))
+    elif post:
         response = requests.post(url, data=params, timeout=(6, 30))
     else:
         response = requests.get(url, params=params, timeout=(6, 30))
@@ -46,10 +50,12 @@ def source(r, name, url, params=None):
 
 
 def components(r):
-    herb = HERBS[r["case"]["herb"]]
-    raw = source(r, "chemical_attr.csv", f"{TCMSP}TCMSP/{herb}/chemical_attr.csv")
-    frame = pd.read_csv(BytesIO(raw)).rename(columns={"MOL_ID": "cid", "molecule_name": "name",
-                                                      "ob": "ob_pct"})
+    if r["case"]["herb"] == "黄芪":
+        frame = providers.huangqi_components(source(r, "huangqi_article.xml", providers.HUANGQI))
+    else:
+        herb = HERBS[r["case"]["herb"]]
+        raw = source(r, "chemical_attr.csv", f"{TCMSP}TCMSP/{herb}/chemical_attr.csv")
+        frame = pd.read_csv(BytesIO(raw)).rename(columns={"MOL_ID": "cid", "molecule_name": "name", "ob": "ob_pct"})
     frame = frame[["cid", "name", "ob_pct", "dl"]].drop_duplicates()
     if frame.cid.isna().any() or frame.cid.duplicated().any():
         raise ValueError("成分编号缺失或属性冲突，请检查上游记录。")
@@ -69,9 +75,20 @@ def human_proteins(r):
 
 
 def drug_evidence(r):
-    herb = HERBS[r["case"]["herb"]]
-    raw = source(r, "chemical_tar.csv", f"{TCMSP}TCMSP/{herb}/chemical_tar.csv")
-    targets = pd.read_csv(BytesIO(raw)).rename(columns={"MOL_ID": "cid"})
+    if r["case"].get("cross_herb") or r["case"]["herb"] == "黄芪":
+        frames = []
+        for folder in HERBS.values():
+            name = f"compound_targets_{folder}.csv"
+            raw = source(r, name, f"{TCMSP}TCMSP/{folder}/chemical_tar.csv")
+            rows = pd.read_csv(BytesIO(raw)).rename(columns={"MOL_ID": "cid"})
+            rows = rows.loc[rows.cid.isin(r["compounds"].cid)].copy()
+            rows["source_file"] = name
+            frames.append(rows)
+        targets = pd.concat(frames, ignore_index=True)
+    else:
+        herb = HERBS[r["case"]["herb"]]
+        raw = source(r, "chemical_tar.csv", f"{TCMSP}TCMSP/{herb}/chemical_tar.csv")
+        targets = pd.read_csv(BytesIO(raw)).rename(columns={"MOL_ID": "cid"})
     targets = targets.merge(r["compounds"][["cid", "name"]], on="cid", validate="many_to_one")
     targets["protein_key"] = targets.target_name.str.strip().str.casefold()
     proteins = human_proteins(r)
@@ -92,11 +109,16 @@ def drug_evidence(r):
 
 
 def disease_evidence(r):
-    raw = source(r, "DaG-association.tsv", DISEASE)
-    all_rows = pd.read_csv(BytesIO(raw), sep="\t")
-    rows = all_rows.loc[all_rows.doid_id.eq(r["case"]["doid"])].copy()
-    if rows.empty:
-        raise ValueError("疾病标识未匹配到此版本的关联表。")
+    if r["case"].get("disease_provider") == "Open Targets":
+        rows = providers.ot_rows(r, source)
+        if rows.empty:
+            return rows.assign(gene=pd.Series(dtype=str), mapping=pd.Series(dtype=str)), rows.assign(gene=pd.Series(dtype=str), mapping=pd.Series(dtype=str))
+    else:
+        raw = source(r, "DaG-association.tsv", DISEASE)
+        all_rows = pd.read_csv(BytesIO(raw), sep="\t")
+        rows = all_rows.loc[all_rows.doid_id.eq(r["case"]["doid"])].copy()
+        if rows.empty:
+            raise ValueError("疾病标识未匹配到此版本的关联表。")
     # Same UniProt release as drug mappings. Report historical symbols that cannot be reconciled.
     proteins = human_proteins(r)
     primary = set(proteins.gene)
