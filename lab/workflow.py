@@ -3,7 +3,7 @@ import streamlit as st
 STEPS = [
     ("case", "数据准备"), ("compounds", "活性成分筛选"), ("drug", "成分靶点证据"),
     ("disease", "疾病靶点获取"), ("overlap", "交集与韦恩图"), ("ppi", "PPI 网络"),
-    ("ranking", "核心靶点排序"), ("enrichment", "GO 与 KEGG 富集"), ("docking", "分子对接输入"),
+    ("ranking", "核心靶点排序"), ("enrichment", "GO 与 KEGG 富集"), ("docking", "分子对接"),
 ]
 
 

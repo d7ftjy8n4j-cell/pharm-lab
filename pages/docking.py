@@ -4,8 +4,9 @@ from lab.analysis import compound_network
 from lab.docking import batch_jobs, bundle
 from lab.workflow import begin, table, is_research
 from importlib.metadata import version
+from lab import compare, vina_view
 
-r = begin(9, "将所选成分与候选受体两两配对，生成供独立对接程序读取的输入清单。")
+r = begin(9, "生成批量任务清单，或在科研模式提交一对结构到后台计算。")
 names = dict(zip(r["compounds"].cid, r["compounds"].name))
 genes = list(r["ranking"].gene)
 previous = r.get("docking", {})
@@ -17,7 +18,7 @@ targets = st.multiselect("候选受体（默认取排序前三）", genes,
 jobs = batch_jobs(ligands, targets)
 r["docking"] = {"ligands": ligands, "targets": targets}
 st.metric("待准备的对接任务", len(jobs))
-st.caption("Web 端仅生成文件。任务包包含配对清单、待填写的受体网格及本次实验的中间数据。")
+st.caption("实验包包含待准备的配对清单、网格模板和中间数据。后台计算完成后可单独下载对接结果包。")
 if jobs.empty:
     st.info("当前没有配对。仍可下载本次实验的中间数据。")
 else:
@@ -32,7 +33,7 @@ exports["network_nodes"], exports["network_edges"] = compound_network(
 )
 filename = "teaching-experiment.zip"
 if is_research(r):
-    context = {**r["case"], "dataset": "public-human-v1", "pipeline_version": 1, "taxon": 9606,
+    context = {**r["case"], "dataset": "public-human-v1", "pipeline_version": 2, "taxon": 9606,
                "ppi_min_0_1000": r["ppi_min"], "string_network_type": "functional",
                "background_mode": r["background_mode"], "correction": "BH within each library",
                "docking_status": "input_template_only",
@@ -40,5 +41,15 @@ if is_research(r):
                "sources": {k: meta for k, (_, meta) in r["sources"].items()}}
     exports.update({k: r[k] for k in ("drug_audit", "disease_audit", "string_mapping", "background_genes")})
     filename = "research-experiment.zip"
+    vina_view.render(r, names, genes)
+    task = r.get("vina_task")
+    if task:
+        future = task["future"]
+        context["docking_status"] = ("running" if not future.done() else
+                                     "failed" if future.exception() else "completed")
+        context["docking_pair"] = [task["cid"], task["gene"]]
+        if context["docking_status"] == "completed":
+            context["docking_run"] = future.result()["info"]
+    compare.render(context, exports)
 st.download_button("下载本次实验 ZIP", bundle(jobs, context, exports, r.get("sources")),
                    filename, "application/zip", type="primary")
