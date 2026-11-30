@@ -7,7 +7,6 @@ from lab import providers
 
 import pandas as pd
 import requests
-import streamlit as st
 
 HERBS = {"甘草": "gancao", "人参": "Renshen", "白术": "Baizhu", "桔梗": "Jiegeng",
          "莲子心": "Lianzixin", "山药": "Shanyao", "砂仁": "Sharen", "薏苡仁": "Yiyiren",
@@ -20,7 +19,6 @@ STRING = "https://version-12-0.string-db.org/api/json/"
 LIBRARIES = {"GO": "GO_Biological_Process_2023", "KEGG": "KEGG_2021_Human"}
 
 
-@st.cache_data(ttl=86400, max_entries=100, show_spinner=False)
 def fetch(url, params=None):
     # STRING accepts GET and POST. Keep a large identifier set in one request to
     # preserve between-group edges without exceeding a typical GET URL length.
@@ -45,7 +43,7 @@ def source(r, name, url, params=None):
     if name not in sources:
         if r.get("offline"):
             raise ValueError(f"快照缺少 {name}")
-        sources[name] = fetch(url, params)
+        sources[name] = r.get("fetcher", fetch)(url, params)
     return sources[name][0]
 
 

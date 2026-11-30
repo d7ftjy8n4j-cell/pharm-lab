@@ -1,4 +1,7 @@
 import streamlit as st
+from lab.research import fetch
+
+cached_fetch = st.cache_data(ttl=86400, max_entries=100, show_spinner=False)(fetch)
 
 STEPS = [
     ("case", "数据准备"), ("compounds", "活性成分筛选"), ("drug", "成分靶点证据"),
@@ -41,10 +44,9 @@ def table(title, frame, filename):
 def from_public_source(loader, results, *args):
     """Commit new snapshots only after the provider successfully parses them."""
     from requests import RequestException
-    from lab.research import fetch
 
     existing = results.get("sources", {})
-    staged = {**results, "sources": existing.copy()}
+    staged = {**results, "sources": existing.copy(), "fetcher": cached_fetch}
     try:
         with st.spinner("正在读取并核对科研数据…"):
             value = loader(staged, *args)
@@ -53,7 +55,7 @@ def from_public_source(loader, results, *args):
         # inputs must remain byte-for-byte consistent with their derived tables.
         for name in staged["sources"].keys() - existing.keys():
             _, meta = staged["sources"][name]
-            fetch.clear(meta["url"], meta["params"] or None)
+            cached_fetch.clear(meta["url"], meta["params"] or None)
         st.error(f"科研数据读取失败。详情：{exc}")
         st.button("重试")
         st.stop()
