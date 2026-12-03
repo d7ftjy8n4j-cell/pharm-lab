@@ -5,6 +5,9 @@ from unittest.mock import patch
 from streamlit.testing.v1 import AppTest
 from lab import structure_sources as sources, vina_worker
 
+# AppTest 默认 3 秒超时；冷启动首次导入会超过它，超时会伪装成失败。
+APP_TIMEOUT = 30
+
 
 class PickerTests(TestCase):
     def test_wrong_species_and_uniprot_are_excluded(self):
@@ -40,17 +43,17 @@ render(r, {"M1":"Quercetin"}, ["DAPK1","OTHER"])
               patch.object(sources,"ligand_file",return_value=(b"sdf", {"sha256":"def"})),
               patch.object(sources,"nearby_ligands",return_value={"QUE · A 400":center}),
               patch.object(vina_worker,"submit",return_value=Future()) as worker):
-            app = AppTest.from_string(script).run()
-            widget(app.button, "查询 RCSB PDB 和 PubChem").click().run()
-            widget(app.button, "载入选定结构").click().run()
-            widget(app.selectbox, "口袋依据").select("QUE · A 400").run()
+            app = AppTest.from_string(script).run(timeout=APP_TIMEOUT)
+            widget(app.button, "查询 RCSB PDB 和 PubChem").click().run(timeout=APP_TIMEOUT)
+            widget(app.button, "载入选定结构").click().run(timeout=APP_TIMEOUT)
+            widget(app.selectbox, "口袋依据").select("QUE · A 400").run(timeout=APP_TIMEOUT)
             self.assertEqual(widget(app.number_input,"中心 x（Å）").value, center[0])
             app.checkbox[0].check()
-            widget(app.button, "提交后台对接").click().run()
+            widget(app.button, "提交后台对接").click().run(timeout=APP_TIMEOUT)
             self.assertFalse(app.exception)
             pdb,sdf,rf,lf,settings = worker.call_args.args
             self.assertEqual((pdb,sdf,rf,lf), (b"pdb",b"sdf","pdb","sdf"))
             self.assertEqual(settings["center"],center)
             self.assertEqual(settings["structure_sources"]["ligand"]["CID"],5280343)
-            widget(app.selectbox,"人类受体").select("OTHER").run()
+            widget(app.selectbox,"人类受体").select("OTHER").run(timeout=APP_TIMEOUT)
             self.assertTrue(widget(app.button,"提交后台对接").disabled)

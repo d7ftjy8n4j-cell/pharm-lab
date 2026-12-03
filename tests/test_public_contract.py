@@ -5,6 +5,21 @@ from unittest.mock import patch
 import pandas as pd
 from lab import research
 
+import _net
+
+
+def setUpModule():
+    # Pinned hosts intermittently exceed the embedded 30 s deadline or drop the
+    # connection. Give the live-only checks a longer, retrying transport so an
+    # upstream outage does not masquerade as a broken contract.
+    global _relaxed
+    _relaxed = _net.relaxed()
+    _relaxed.__enter__()
+
+
+def tearDownModule():
+    _relaxed.__exit__(None, None, None)
+
 
 @skipUnless(os.getenv("PHARM_LIVE_SOURCES") == "1", "requires public data services")
 class PublicSourceTests(TestCase):

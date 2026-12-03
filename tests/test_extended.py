@@ -8,6 +8,9 @@ import pandas as pd
 
 from lab import compare, providers, vina_worker
 
+# AppTest 默认 3 秒超时；冷启动首次导入完整教学界面会超过它，超时会伪装成失败。
+APP_TIMEOUT = 30
+
 
 class ProviderTests(TestCase):
     def test_paper_table_only(self):
@@ -91,15 +94,15 @@ class WorkerTests(TestCase):
 class PageTests(TestCase):
     def test_new_project_controls_and_docking_form(self):
         from streamlit.testing.v1 import AppTest
-        app = AppTest.from_file("app.py").run()
-        app.radio[1].set_value("Open Targets").run()
-        app.selectbox[0].select("黄芪").run()
-        app.button[0].click().run()
+        app = AppTest.from_file("app.py").run(timeout=APP_TIMEOUT)
+        app.radio[1].set_value("Open Targets").run(timeout=APP_TIMEOUT)
+        app.selectbox[0].select("黄芪").run(timeout=APP_TIMEOUT)
+        app.button[0].click().run(timeout=APP_TIMEOUT)
         self.assertFalse(app.exception)
         case = app.session_state["results"]["case"]
         self.assertEqual(case["ot_id"], "MONDO_0005148")
         self.assertTrue(case["cross_herb"])
         self.assertEqual(case["disease_provider"], "Open Targets")
-        form = AppTest.from_string("from lab.vina_view import render\nrender({}, {'M1':'sample'}, ['GENE'])").run()
+        form = AppTest.from_string("from lab.vina_view import render\nrender({}, {'M1':'sample'}, ['GENE'])").run(timeout=APP_TIMEOUT)
         self.assertFalse(form.exception)
         self.assertTrue(any(b.label == "提交后台对接" for b in form.button))
